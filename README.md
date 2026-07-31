@@ -80,6 +80,9 @@ netdevops-site/
 │   ├── NetworkArchitecture.jsx     # LAN/WAN 与现代网络架构
 │   ├── SREObservability.jsx        # ELK、VictoriaMetrics 与 SNMP 监控
 │   ├── AutomationToolkit.jsx       # Python 网络自动化工具链
+│   ├── AdvancedNetworking.jsx      # 常用协议、安全与抓包排障
+│   ├── AutomationEngineering.jsx   # 工程化、编排与 CI/CD
+│   ├── MonitoringLab.jsx           # 端到端网络监控实验室
 │   ├── NetworkVisualLab.jsx        # A 到 B 的数据转发图解
 │   ├── learningContent.js          # 课程知识与练习内容
 │   ├── main.jsx                    # 页面入口与模块导航

@@ -9,6 +9,9 @@ import SwitchingVlan from "./SwitchingVlan";
 import NetworkArchitecture from "./NetworkArchitecture";
 import SREObservability from "./SREObservability";
 import AutomationToolkit from "./AutomationToolkit";
+import AdvancedNetworking from "./AdvancedNetworking";
+import AutomationEngineering from "./AutomationEngineering";
+import MonitoringLab from "./MonitoringLab";
 import "./styles.css";
 
 const icon = (path) => (
@@ -211,9 +214,9 @@ function ModulePage({ title }) {
         <div>{guide?.outcomes.map((item) => <span key={item}>{icons.check}{item}</span>)}</div>
       </div>
 
-      {title === "网络基础" ? <><TCPIPModel /><IPAddressLab /><RoutingFundamentals /><SwitchingVlan /><NetworkArchitecture /><NetworkVisualLab /></> : null}
-      {title === "SRE 实战" ? <SREObservability /> : null}
-      {title === "自动化开发" ? <AutomationToolkit /> : null}
+      {title === "网络基础" ? <><TCPIPModel /><IPAddressLab /><RoutingFundamentals /><SwitchingVlan /><NetworkArchitecture /><AdvancedNetworking /><NetworkVisualLab /></> : null}
+      {title === "SRE 实战" ? <><SREObservability /><MonitoringLab /></> : null}
+      {title === "自动化开发" ? <><AutomationToolkit /><AutomationEngineering /></> : null}
 
       <div className="module-list">
         {items.map(([num, name, desc], index) => (
