@@ -50,9 +50,42 @@ const architectures = {
   },
 };
 
+const domainCases = {
+  hub: {
+    name: "集线器 Hub",
+    collision: "1 个",
+    broadcast: "1 个",
+    detail: "Hub 在物理层复制比特，所有主机共享介质和带宽。半双工环境中两台主机同时发送会产生冲突，因此需要 CSMA/CD。",
+    devices: ["PC A", "Hub", "PC B", "PC C"],
+  },
+  switch: {
+    name: "单 VLAN 二层交换机",
+    collision: "4 个",
+    broadcast: "1 个",
+    detail: "交换机每个端口都是独立冲突域，全双工下基本没有冲突；但广播和 ARP 请求仍会在整个 VLAN 内泛洪。",
+    devices: ["PC A", "SW · VLAN 10", "PC B", "PC C"],
+  },
+  vlan: {
+    name: "一台交换机划分两个 VLAN",
+    collision: "4 个",
+    broadcast: "2 个",
+    detail: "VLAN 10 和 VLAN 20 是两个广播域。VLAN 10 的 ARP 广播不会进入 VLAN 20；跨 VLAN 通信必须经过三层网关。",
+    devices: ["PC A · V10", "SW · V10/V20", "PC B · V10", "PC C · V20"],
+  },
+  router: {
+    name: "路由器连接两个网络",
+    collision: "每条链路独立",
+    broadcast: "2 个",
+    detail: "路由器接口是广播域边界，默认不会转发二层广播。它解封装帧、查询路由表，再在出接口重新封装新的二层帧。",
+    devices: ["LAN A", "Router", "LAN B", "WAN / 其他网段"],
+  },
+};
+
 export default function NetworkArchitecture() {
   const [active, setActive] = useState("leaf");
+  const [domainCase, setDomainCase] = useState("switch");
   const current = architectures[active];
+  const domain = domainCases[domainCase];
   return (
     <section className="network-architecture">
       <div className="arch-intro">
@@ -73,6 +106,36 @@ export default function NetworkArchitecture() {
           <span>前导码<small>8 B</small></span><span>目的 MAC<small>6 B</small></span><span>源 MAC<small>6 B</small></span><span className="optional">802.1Q<small>4 B 可选</small></span><span>类型<small>2 B</small></span><span className="payload">数据载荷<small>46–1500 B</small></span><span>FCS<small>4 B</small></span>
         </div>
         <div className="domain-compare"><p><strong>冲突域：</strong>现代全双工交换网络中，每个交换机端口都是独立冲突域，通常不再发生 CSMA/CD 冲突。</p><p><strong>广播域：</strong>一个 VLAN 就是一个二层广播域；路由器或三层网关阻止二层广播跨网段传播。</p></div>
+      </div>
+
+      <div className="domain-lab">
+        <div className="domain-title"><div><span>COLLISION / BROADCAST DOMAIN</span><h3>冲突域与广播域怎么数？</h3></div><p>先找共享介质，再找二层广播能够传播到哪里。交换机端口切分冲突域，VLAN 和路由器接口切分广播域。</p></div>
+        <div className="domain-tabs" role="tablist" aria-label="选择网络设备场景">
+          {Object.entries(domainCases).map(([key, item]) => <button key={key} aria-selected={domainCase === key} onClick={() => setDomainCase(key)}>{item.name}</button>)}
+        </div>
+        <div className="domain-demo">
+          <div className="domain-topology">
+            {domain.devices.map((device, index) => <React.Fragment key={device}>
+              <span className={index === 1 ? "domain-device central" : "domain-device"}>{device}</span>
+              {index < domain.devices.length - 1 ? <i>—</i> : null}
+            </React.Fragment>)}
+          </div>
+          <div className="domain-metrics">
+            <div><span>冲突域</span><strong>{domain.collision}</strong><small>发生帧冲突的共享范围</small></div>
+            <div><span>广播域</span><strong>{domain.broadcast}</strong><small>二层广播能够到达的范围</small></div>
+          </div>
+          <p>{domain.detail}</p>
+        </div>
+        <div className="domain-rules">
+          <article><b>Hub</b><strong>不切分任何域</strong><p>所有端口共享一个冲突域，也共享一个广播域。</p></article>
+          <article><b>二层交换机</b><strong>每端口一个冲突域</strong><p>默认不切分广播域；同一 VLAN 仍属于一个广播域。</p></article>
+          <article><b>VLAN</b><strong>每个 VLAN 一个广播域</strong><p>同一物理交换机可以创建多个逻辑广播域。</p></article>
+          <article><b>路由器 / 三层接口</b><strong>终止二层广播</strong><p>连接的每个三层网段分别属于不同广播域。</p></article>
+        </div>
+        <div className="broadcast-behavior">
+          <strong>哪些流量会被泛洪？</strong>
+          <p><b>广播帧</b>（FF:FF:FF:FF:FF:FF）、<b>未知单播</b>和部分组播会在所属 VLAN 内从除入端口外的端口发出。ARP Request 是典型广播；ARP Reply 通常是单播。广播域过大会增加所有终端的处理负担，因此需要合理划分 VLAN。</p>
+        </div>
       </div>
 
       <div className="arch-workbench">

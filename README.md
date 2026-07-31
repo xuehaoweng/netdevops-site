@@ -17,7 +17,7 @@
 - ARP、MAC 地址表、路由表、RIB、FIB 与最长前缀匹配
 - 二层交换机、路由器和三层交换机的职责与工作层次
 - VLAN、Access、Trunk、802.1Q、SVI 与跨 VLAN 路由
-- LAN、WAN、以太网，以及 Spine–Leaf、MLAG、Underlay、Overlay 与 VXLAN
+- LAN、WAN、以太网、冲突域、广播域，以及 Spine–Leaf、MLAG、Underlay、Overlay 与 VXLAN
 - 静态路由、直连路由、默认路由，以及 OSPF 和 BGP 入门
 - 网络排障命令、实验步骤与理解检查
 - Python 网络自动化、Netmiko、Nornir、Ansible、Git 与 CI/CD 学习路线
