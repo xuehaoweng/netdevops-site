@@ -13,8 +13,8 @@ const stacks = {
   },
   victoria: {
     label: "VictoriaMetrics",
-    flow: ["网络设备", "snmp_exporter", "vmagent", "VictoriaMetrics", "Grafana / vmalert"],
-    summary: "snmp_exporter 把设备 SNMP OID 转换为 Prometheus 指标；vmagent 负责抓取、重标签和写入，VictoriaMetrics 保存时间序列，Grafana 查询展示，vmalert 执行规则。",
+    flow: ["snmp_exporter", "vmagent", "vmauth", "vminsert / vmstorage", "vmselect / vmalert"],
+    summary: "写入、查询和告警是三条不同路径。vmauth 统一认证和路由；vminsert 接收写入，vmstorage 保存数据，vmselect 提供查询，vmalert 执行规则并把告警发送给 Alertmanager。",
   },
   snmp: {
     label: "SNMP 网络监控",
@@ -52,12 +52,19 @@ export default function SREObservability() {
       <div className="victoria-section">
         <div><span>VICTORIAMETRICS</span><h3>高效保存和查询 Prometheus 指标</h3><p>VictoriaMetrics 兼容 Prometheus 查询和 remote_write 协议。小规模可使用单节点版；数据量、保留期或可用性要求提高后，可拆分为集群组件。</p></div>
         <div className="victoria-grid">
+          <article><strong>vmauth</strong><p>位于客户端与后端组件之间，执行认证、租户授权、URL 路由和负载分发；它不是指标存储。</p></article>
           <article><strong>vmagent</strong><p>抓取 targets、执行 relabel、缓存写入失败的数据，并通过 remote_write 写入后端。</p></article>
           <article><strong>vminsert</strong><p>集群写入入口，把收到的时间序列分发到 vmstorage。</p></article>
           <article><strong>vmstorage</strong><p>负责时间序列存储、压缩、保留策略和数据复制。</p></article>
           <article><strong>vmselect</strong><p>集群查询入口，向 Grafana 提供 MetricsQL/PromQL 查询。</p></article>
-          <article><strong>vmalert</strong><p>执行告警和 recording rules，并把通知发送给 Alertmanager。</p></article>
+          <article><strong>vmalert</strong><p>周期性向 vmselect 查询规则；告警事件发送给 Alertmanager，recording rule 结果写回 VictoriaMetrics。</p></article>
         </div>
+        <div className="vm-architecture-paths">
+          <article><span>WRITE / 写入</span><div><b>snmp_exporter</b><i>→</i><b>vmagent</b><i>→</i><b>vmauth</b><i>→</i><b>vminsert</b><i>→</i><b>vmstorage</b></div><p>网络设备由 snmp_exporter 采集；vmagent 拉取转换后的指标，并通过 remote_write 写入集群。</p></article>
+          <article><span>QUERY / 查询</span><div><b>Grafana</b><i>→</i><b>vmauth</b><i>→</i><b>vmselect</b><i>→</i><b>vmstorage</b></div><p>Grafana 使用 PromQL/MetricsQL 查询；vmselect 从一个或多个 vmstorage 聚合结果。</p></article>
+          <article><span>ALERT / 告警</span><div><b>vmalert</b><i>→ 查询</i><b>vmselect</b><i>→ 告警</i><b>Alertmanager</b><i>→</i><b>邮件/IM/值班</b></div><p>Alertmanager 负责分组、抑制、静默、路由和通知；它不负责计算 PromQL 告警表达式。</p></article>
+        </div>
+        <div className="vm-name-note"><strong>组件名称</strong><p>正确名称是 <code>vminsert</code>，不是 vminster。它只处理写入；查询由 <code>vmselect</code> 负责，实际数据由 <code>vmstorage</code> 保存。</p></div>
         <pre><code>{`# vmagent 抓取 snmp_exporter，并写入 VictoriaMetrics
 scrape_configs:
   - job_name: network-snmp
@@ -76,7 +83,14 @@ scrape_configs:
         replacement: snmp-exporter:9116
 
 remote_write:
-  - url: http://victoriametrics:8428/api/v1/write`}</code></pre>
+  - url: http://vmauth:8427/insert/0/prometheus/api/v1/write
+
+# vmalert：查询 vmselect，告警发送给 Alertmanager
+vmalert \
+  -datasource.url=http://vmauth:8427/select/0/prometheus \
+  -remoteWrite.url=http://vmauth:8427/insert/0/prometheus \
+  -notifier.url=http://alertmanager:9093 \
+  -rule=/etc/vmalert/rules/*.yml`}</code></pre>
       </div>
 
       <div className="snmp-monitoring">

@@ -22,7 +22,7 @@
 - 网络排障命令、实验步骤与理解检查
 - Python 网络自动化、Netmiko、Nornir、Ansible、Git 与 CI/CD 学习路线
 - SLI、SLO、可观测性、告警、事件响应与故障演练
-- ELK、Prometheus/PromQL、VictoriaMetrics、snmp_exporter、Grafana 与主机监控
+- ELK、Prometheus/PromQL、VictoriaMetrics 集群、snmp_exporter、Grafana 与 Alertmanager
 
 ## 交互式学习功能
 
