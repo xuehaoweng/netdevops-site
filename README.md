@@ -17,6 +17,7 @@
 - ARP、MAC 地址表、路由表、RIB、FIB 与最长前缀匹配
 - 二层交换机、路由器和三层交换机的职责与工作层次
 - VLAN、Access、Trunk、802.1Q、SVI 与跨 VLAN 路由
+- LAN、WAN、以太网，以及 Spine–Leaf、MLAG、Underlay、Overlay 与 VXLAN
 - 静态路由、直连路由、默认路由，以及 OSPF 和 BGP 入门
 - 网络排障命令、实验步骤与理解检查
 - Python 网络自动化、Netmiko、Nornir、Ansible、Git 与 CI/CD 学习路线
@@ -73,6 +74,7 @@ netdevops-site/
 │   ├── IPAddressLab.jsx            # IPv4 与子网计算实验
 │   ├── RoutingFundamentals.jsx     # IP 路由、OSPF、BGP
 │   ├── SwitchingVlan.jsx           # 交换机、路由器与 VLAN
+│   ├── NetworkArchitecture.jsx     # LAN/WAN 与现代网络架构
 │   ├── NetworkVisualLab.jsx        # A 到 B 的数据转发图解
 │   ├── learningContent.js          # 课程知识与练习内容
 │   ├── main.jsx                    # 页面入口与模块导航
@@ -104,4 +106,3 @@ netdevops-site/
 ## 学习建议
 
 建议按照“理解概念 → 操作交互图 → 运行命令 → 完成实验 → 用自己的语言复述”的顺序学习。网络知识的关键不是记住名词，而是能够解释一个数据包在每一跳发生了什么，以及出现故障时应该检查哪张表、哪个接口和哪一层。
-

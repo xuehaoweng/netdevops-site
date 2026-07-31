@@ -6,6 +6,7 @@ import TCPIPModel from "./TCPIPModel";
 import IPAddressLab from "./IPAddressLab";
 import RoutingFundamentals from "./RoutingFundamentals";
 import SwitchingVlan from "./SwitchingVlan";
+import NetworkArchitecture from "./NetworkArchitecture";
 import "./styles.css";
 
 const icon = (path) => (
@@ -208,7 +209,7 @@ function ModulePage({ title }) {
         <div>{guide?.outcomes.map((item) => <span key={item}>{icons.check}{item}</span>)}</div>
       </div>
 
-      {title === "网络基础" ? <><TCPIPModel /><IPAddressLab /><RoutingFundamentals /><SwitchingVlan /><NetworkVisualLab /></> : null}
+      {title === "网络基础" ? <><TCPIPModel /><IPAddressLab /><RoutingFundamentals /><SwitchingVlan /><NetworkArchitecture /><NetworkVisualLab /></> : null}
 
       <div className="module-list">
         {items.map(([num, name, desc], index) => (
