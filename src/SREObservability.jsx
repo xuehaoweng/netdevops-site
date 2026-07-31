@@ -32,6 +32,7 @@ const hostSignals = [
 
 export default function SREObservability() {
   const [stack, setStack] = useState("metrics");
+  const [memoryOpen, setMemoryOpen] = useState(false);
   const active = stacks[stack];
   return (
     <section className="sre-observability">
@@ -65,6 +66,29 @@ export default function SREObservability() {
           <article><span>ALERT / 告警</span><div><b>vmalert</b><i>→ 查询</i><b>vmselect</b><i>→ 告警</i><b>Alertmanager</b><i>→</i><b>邮件/IM/值班</b></div><p>Alertmanager 负责分组、抑制、静默、路由和通知；它不负责计算 PromQL 告警表达式。</p></article>
         </div>
         <div className="vm-name-note"><strong>组件名称</strong><p>正确名称是 <code>vminsert</code>，不是 vminster。它只处理写入；查询由 <code>vmselect</code> 负责，实际数据由 <code>vmstorage</code> 保存。</p></div>
+        <div className="vm-memory">
+          <div className="memory-head"><div><span>MEMORY KIT</span><h4>VictoriaMetrics 辅助记忆</h4></div><button onClick={() => setMemoryOpen((value) => !value)}>{memoryOpen ? "隐藏答案" : "开始遮盖自测"}</button></div>
+          <div className="memory-formulas">
+            <article><b>写入口诀</b><strong>Agent 采，Auth 守，Insert 写，Storage 存</strong><p>vmagent 采集 → vmauth 把门 → vminsert 写入 → vmstorage 保存。</p></article>
+            <article><b>查询口诀</b><strong>Grafana 问，Auth 验，Select 查，Storage 取</strong><p>看到 select 就想到“选择和查询”，不要把查询发给 vminsert。</p></article>
+            <article><b>告警口诀</b><strong>Alert 算规则，Manager 管通知</strong><p>vmalert 计算规则；Alertmanager 分组、抑制、静默、路由并发送通知。</p></article>
+          </div>
+          <div className={`memory-test ${memoryOpen ? "revealed" : ""}`}>
+            <article><span>谁负责写入入口？</span><strong>vminsert</strong></article>
+            <article><span>谁真正保存数据？</span><strong>vmstorage</strong></article>
+            <article><span>Grafana 查询谁？</span><strong>vmselect（通常经过 vmauth）</strong></article>
+            <article><span>谁计算告警表达式？</span><strong>vmalert</strong></article>
+            <article><span>谁发送和管理通知？</span><strong>Alertmanager</strong></article>
+            <article><span>谁统一认证和路由？</span><strong>vmauth</strong></article>
+          </div>
+          <div className="name-association">
+            <span><b>auth</b> = authentication / 门卫</span>
+            <span><b>insert</b> = 插入 / 写入口</span>
+            <span><b>storage</b> = 仓库 / 存数据</span>
+            <span><b>select</b> = 查询选择 / 读入口</span>
+            <span><b>alert</b> = 算告警 / 规则引擎</span>
+          </div>
+        </div>
         <pre><code>{`# vmagent 抓取 snmp_exporter，并写入 VictoriaMetrics
 scrape_configs:
   - job_name: network-snmp
