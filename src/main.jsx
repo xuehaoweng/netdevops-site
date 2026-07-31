@@ -7,6 +7,7 @@ import IPAddressLab from "./IPAddressLab";
 import RoutingFundamentals from "./RoutingFundamentals";
 import SwitchingVlan from "./SwitchingVlan";
 import NetworkArchitecture from "./NetworkArchitecture";
+import SREObservability from "./SREObservability";
 import "./styles.css";
 
 const icon = (path) => (
@@ -210,6 +211,7 @@ function ModulePage({ title }) {
       </div>
 
       {title === "网络基础" ? <><TCPIPModel /><IPAddressLab /><RoutingFundamentals /><SwitchingVlan /><NetworkArchitecture /><NetworkVisualLab /></> : null}
+      {title === "SRE 实战" ? <SREObservability /> : null}
 
       <div className="module-list">
         {items.map(([num, name, desc], index) => (
