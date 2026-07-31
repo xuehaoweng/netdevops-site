@@ -11,14 +11,19 @@ const stacks = {
     flow: ["应用 / 系统日志", "Filebeat", "Logstash", "Elasticsearch", "Kibana"],
     summary: "日志记录离散事件和上下文。Beats 轻量采集，Logstash 解析与转换，Elasticsearch 建索引和检索，Kibana 用于搜索、可视化和分析。",
   },
-  vm: {
-    label: "VM 主机监控",
-    flow: ["Linux VM", "node_exporter", "Prometheus", "Recording Rules", "Dashboard / Alert"],
-    summary: "主机监控不能只盯 CPU 百分比，要同时观察 CPU 饱和、内存压力、磁盘时延/空间、网络错误和关键进程，并结合业务指标判断影响。",
+  victoria: {
+    label: "VictoriaMetrics",
+    flow: ["网络设备", "snmp_exporter", "vmagent", "VictoriaMetrics", "Grafana / vmalert"],
+    summary: "snmp_exporter 把设备 SNMP OID 转换为 Prometheus 指标；vmagent 负责抓取、重标签和写入，VictoriaMetrics 保存时间序列，Grafana 查询展示，vmalert 执行规则。",
+  },
+  snmp: {
+    label: "SNMP 网络监控",
+    flow: ["Router / Switch", "SNMP GET/WALK", "snmp_exporter", "/metrics", "vmagent remote_write"],
+    summary: "snmp_exporter 不安装在网络设备上，而是集中向设备发起 SNMP 查询，再根据 snmp.yml 的 module 把 OID 转换为可读指标。",
   },
 };
 
-const vmSignals = [
+const hostSignals = [
   ["CPU", "usage、load、iowait、steal", "高 usage 不一定故障；持续高 load、排队或 steal 更能说明资源争用。", `rate(node_cpu_seconds_total{mode!="idle"}[5m])`],
   ["内存", "available、swap、page fault、OOM", "Linux 会使用空闲内存做缓存，优先看 MemAvailable 和是否发生 swap/OOM。", `node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes`],
   ["磁盘", "容量、inode、IOPS、吞吐、await", "空间充足不代表磁盘正常；高 IO 等待和队列会拖慢整个服务。", `rate(node_disk_io_time_seconds_total[5m])`],
@@ -42,6 +47,59 @@ export default function SREObservability() {
       <div className="obs-stack-lab">
         <div className="obs-tabs">{Object.entries(stacks).map(([key, item]) => <button key={key} aria-selected={stack === key} onClick={() => setStack(key)}>{item.label}</button>)}</div>
         <div className="obs-flow"><span>{active.label}</span><div>{active.flow.map((node, i) => <React.Fragment key={node}><strong>{node}</strong>{i < active.flow.length - 1 ? <i>→</i> : null}</React.Fragment>)}</div><p>{active.summary}</p></div>
+      </div>
+
+      <div className="victoria-section">
+        <div><span>VICTORIAMETRICS</span><h3>高效保存和查询 Prometheus 指标</h3><p>VictoriaMetrics 兼容 Prometheus 查询和 remote_write 协议。小规模可使用单节点版；数据量、保留期或可用性要求提高后，可拆分为集群组件。</p></div>
+        <div className="victoria-grid">
+          <article><strong>vmagent</strong><p>抓取 targets、执行 relabel、缓存写入失败的数据，并通过 remote_write 写入后端。</p></article>
+          <article><strong>vminsert</strong><p>集群写入入口，把收到的时间序列分发到 vmstorage。</p></article>
+          <article><strong>vmstorage</strong><p>负责时间序列存储、压缩、保留策略和数据复制。</p></article>
+          <article><strong>vmselect</strong><p>集群查询入口，向 Grafana 提供 MetricsQL/PromQL 查询。</p></article>
+          <article><strong>vmalert</strong><p>执行告警和 recording rules，并把通知发送给 Alertmanager。</p></article>
+        </div>
+        <pre><code>{`# vmagent 抓取 snmp_exporter，并写入 VictoriaMetrics
+scrape_configs:
+  - job_name: network-snmp
+    metrics_path: /snmp
+    params:
+      module: [if_mib]
+      auth: [public_v2]
+    static_configs:
+      - targets: [10.0.0.1, 10.0.0.2]
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: snmp-exporter:9116
+
+remote_write:
+  - url: http://victoriametrics:8428/api/v1/write`}</code></pre>
+      </div>
+
+      <div className="snmp-monitoring">
+        <div><span>SNMP EXPORTER</span><h3>网络设备监控链路</h3><p>设备暴露的是数字 OID，不是 Prometheus `/metrics`。snmp_exporter 使用生成的 `snmp.yml` 执行 SNMP GET/WALK，并转换为带接口和设备标签的时间序列。</p></div>
+        <div className="snmp-concepts">
+          <article><strong>Counter64</strong><p>接口流量优先使用 ifHCInOctets/ifHCOutOctets，并用 rate() 计算速率；高速口避免使用容易回绕的 32 位计数器。</p></article>
+          <article><strong>接口状态</strong><p>ifAdminStatus 表示配置状态，ifOperStatus 表示实际状态。管理 UP 但运行 DOWN 通常需要告警。</p></article>
+          <article><strong>错误与丢弃</strong><p>观察 ifInErrors、ifOutErrors、ifInDiscards、ifOutDiscards，并结合接口流量判断影响。</p></article>
+          <article><strong>标签治理</strong><p>保留 instance、hostname、ifName、ifAlias、site、role 等稳定标签，控制时间序列基数。</p></article>
+        </div>
+        <pre><code>{`# 接口入方向带宽（bit/s）
+rate(ifHCInOctets[5m]) * 8
+
+# 接口入方向利用率
+rate(ifHCInOctets[5m]) * 8
+/ on(instance, ifIndex) ifSpeed * 100
+
+# 管理状态 UP，但运行状态不是 UP
+ifAdminStatus == 1 and on(instance, ifIndex) ifOperStatus != 1
+
+# 5 分钟接口错误增长
+increase(ifInErrors[5m]) > 0`}</code></pre>
+        <div className="snmp-caveat"><strong>生产建议</strong><p>优先使用 SNMPv3，限制管理 ACL；控制 walk 范围、抓取间隔、超时和重试。使用 Generator 根据厂商 MIB 生成 `snmp.yml`，不要手工维护大量 OID。</p></div>
       </div>
 
       <div className="prometheus-section">
@@ -86,9 +144,9 @@ and event.action: "payment_timeout"`}</code></pre>
       </div>
 
       <div className="vm-monitoring">
-        <div><span>VM MONITORING</span><h3>虚拟机应该监控什么？</h3><p>Linux 常用 node_exporter，Windows 常用 windows_exporter；云环境还应结合云厂商指标和虚拟化层指标。四类核心信号如下：</p></div>
-        <div className="vm-signal-grid">{vmSignals.map(([name, metrics, meaning, query]) => <article key={name}><span>{name}</span><strong>{metrics}</strong><p>{meaning}</p><code>{query}</code></article>)}</div>
-        <div className="vm-caveat"><strong>VM 特有信号</strong><p><b>CPU steal</b> 表示虚拟机等待宿主机调度；需要同时看 Guest、Hypervisor 和云平台三层。监控系统自身也要监控：采集是否成功、规则是否报错、存储是否充足、告警是否能送达。</p></div>
+        <div><span>HOST MONITORING</span><h3>主机监控（避免简称 VM）</h3><p>Linux 可使用 node_exporter，Windows 可使用 windows_exporter。这与 VictoriaMetrics（常简称 VM）是两个不同概念。</p></div>
+        <div className="vm-signal-grid">{hostSignals.map(([name, metrics, meaning, query]) => <article key={name}><span>{name}</span><strong>{metrics}</strong><p>{meaning}</p><code>{query}</code></article>)}</div>
+        <div className="vm-caveat"><strong>虚拟化主机信号</strong><p><b>CPU steal</b> 表示 Guest 等待 Hypervisor 调度；需要同时看 Guest、宿主机和云平台。还要监控 vmagent 抓取成功率、VictoriaMetrics 存储空间、查询延迟和 vmalert 规则状态。</p></div>
       </div>
 
       <div className="incident-path">
@@ -102,7 +160,7 @@ and event.action: "payment_timeout"`}</code></pre>
         </ol>
       </div>
 
-      <div className="obs-practice"><strong>动手实验</strong><p>在一台 Linux VM 安装 node_exporter → 用 Prometheus 抓取 → 在 Grafana 导入主机看板 → 创建“磁盘预计 24 小时写满”告警 → 制造少量日志并用 Filebeat 送入 Elasticsearch → 在 Kibana 按 host 和时间关联同一次异常。完成标准是能从告警一路定位到具体主机与日志事件。</p></div>
+      <div className="obs-practice"><strong>动手实验</strong><p>为实验交换机启用只读 SNMP → 用 Generator 生成 snmp.yml → 访问 snmp_exporter `/snmp?target=设备IP&amp;module=if_mib` → 让 vmagent 抓取并 remote_write 到 VictoriaMetrics → 在 Grafana 展示接口流量、利用率、状态和错误 → 使用 vmalert 创建“管理 UP、运行 DOWN”告警。</p></div>
     </section>
   );
 }
