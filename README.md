@@ -21,6 +21,7 @@
 - 静态路由、直连路由、默认路由，以及 OSPF 和 BGP 入门
 - 网络排障命令、实验步骤与理解检查
 - Python 网络自动化、Netmiko、Nornir、Ansible、Git 与 CI/CD 学习路线
+- Paramiko、Netmiko、NAPALM、ncclient、TextFSM 与 TTP 实战工具链
 - SLI、SLO、可观测性、告警、事件响应与故障演练
 - ELK、Prometheus/PromQL、VictoriaMetrics 集群、snmp_exporter、Grafana 与 Alertmanager
 
@@ -77,7 +78,8 @@ netdevops-site/
 │   ├── RoutingFundamentals.jsx     # IP 路由、OSPF、BGP
 │   ├── SwitchingVlan.jsx           # 交换机、路由器与 VLAN
 │   ├── NetworkArchitecture.jsx     # LAN/WAN 与现代网络架构
-│   ├── SREObservability.jsx        # ELK、Prometheus 与 VM 监控
+│   ├── SREObservability.jsx        # ELK、VictoriaMetrics 与 SNMP 监控
+│   ├── AutomationToolkit.jsx       # Python 网络自动化工具链
 │   ├── NetworkVisualLab.jsx        # A 到 B 的数据转发图解
 │   ├── learningContent.js          # 课程知识与练习内容
 │   ├── main.jsx                    # 页面入口与模块导航

@@ -8,6 +8,7 @@ import RoutingFundamentals from "./RoutingFundamentals";
 import SwitchingVlan from "./SwitchingVlan";
 import NetworkArchitecture from "./NetworkArchitecture";
 import SREObservability from "./SREObservability";
+import AutomationToolkit from "./AutomationToolkit";
 import "./styles.css";
 
 const icon = (path) => (
@@ -212,6 +213,7 @@ function ModulePage({ title }) {
 
       {title === "网络基础" ? <><TCPIPModel /><IPAddressLab /><RoutingFundamentals /><SwitchingVlan /><NetworkArchitecture /><NetworkVisualLab /></> : null}
       {title === "SRE 实战" ? <SREObservability /> : null}
+      {title === "自动化开发" ? <AutomationToolkit /> : null}
 
       <div className="module-list">
         {items.map(([num, name, desc], index) => (
